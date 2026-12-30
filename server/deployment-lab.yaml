@@ -1,0 +1,44 @@
+# All services in one pod, so they reach each other on 127.0.0.1.
+# Replace NAMESPACE and APP_HOST before applying.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dealership
+  labels:
+    run: dealership
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      run: dealership
+  template:
+    metadata:
+      labels:
+        run: dealership
+    spec:
+      containers:
+        - name: dealership
+          image: us.icr.io/NAMESPACE/dealership:latest
+          imagePullPolicy: Always
+          env:
+            - name: APP_HOST
+              value: "APP_HOST"
+          ports:
+            - containerPort: 8000
+        - name: api
+          image: us.icr.io/NAMESPACE/nodeapp:latest
+          imagePullPolicy: Always
+          env:
+            - name: MONGO_URL
+              value: "mongodb://127.0.0.1:27017/"
+        - name: mongo
+          image: mongo:7
+        - name: sentiment
+          image: us.icr.io/NAMESPACE/senti:latest
+          imagePullPolicy: Always
+          env:
+            - name: NLTK_DATA
+              value: /python-docker
+            - name: FLASK_RUN_PORT
+              value: "5050"
+      restartPolicy: Always
